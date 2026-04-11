@@ -1,0 +1,102 @@
+@import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;600;700&display=swap');
+@import "tailwindcss";
+
+:root {
+  --color-deca-blue: #0072ce;
+  --color-deca-blue-light: #66b2e8;
+  --color-deca-blue-dark: #005099;
+  --color-off-white: #F8F5F0;
+  --color-cream: #F1EDE6;
+  --color-warm-gray: #C8BFB5;
+  --color-text-primary: #1A1A2E;
+  --color-text-secondary: #5A6275;
+  --color-text-muted: #9AA1AF;
+  --color-highlight-yellow: #FFF3A3;
+  --color-highlight-blue: #C2E0FF;
+  --color-highlight-green: #C6F0D0;
+  --color-success: #4CAF7D;
+  --color-warning: #F5A623;
+  --color-error: #E05252;
+  --shadow-card: 0 2px 12px rgba(0, 114, 206, 0.08);
+  --shadow-hover: 0 6px 24px rgba(0, 114, 206, 0.18);
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.12);
+}
+
+@theme inline {
+  --color-deca-blue: var(--color-deca-blue);
+  --color-deca-blue-light: var(--color-deca-blue-light);
+  --color-deca-blue-dark: var(--color-deca-blue-dark);
+  --color-off-white: var(--color-off-white);
+  --color-cream: var(--color-cream);
+  --color-warm-gray: var(--color-warm-gray);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-off-white);
+  color: var(--color-text-primary);
+  font-family: 'Comfortaa', cursive;
+  min-height: 100vh;
+}
+
+mark {
+  background-color: var(--color-highlight-yellow);
+  border-radius: 3px;
+  padding: 1px 2px;
+}
+
+mark.highlight-blue {
+  background-color: var(--color-highlight-blue);
+}
+
+mark.highlight-green {
+  background-color: var(--color-highlight-green);
+}
+
+@keyframes pulse-urgent {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.pulse-urgent {
+  animation: pulse-urgent 1.5s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-cream) 25%, var(--color-warm-gray) 50%, var(--color-cream) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes dolphin-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
+}
+
+.dolphin-wave {
+  animation: dolphin-wave 1.5s ease-in-out infinite;
+  display: inline-block;
+}
