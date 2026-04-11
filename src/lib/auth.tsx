@@ -1,8 +1,14 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import type { User } from '@/types';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../convex/_generated/api';
+import type { Id } from '../../convex/_generated/dataModel';
 import { getClusterByEvent } from './data';
+import type { User } from '@/types';
+
+// Only the session ID is kept in localStorage — no user data
+const SESSION_KEY = 'decalyze_session';
 
 interface AuthContextType {
   user: User | null;
@@ -18,120 +24,153 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-const STORAGE_KEY = 'decalyze_user';
-const USERS_KEY = 'decalyze_users';
+// Separate hook so conditional skip works cleanly
+function useConvexUser(sessionId: string | null, sessionLoaded: boolean) {
+  return useQuery(
+    api.users.getById,
+    sessionLoaded && sessionId ? { id: sessionId as Id<'users'> } : 'skip'
+  );
+}
 
-function createDefaultUser(data: Partial<User> & { password?: string }): User {
-  const cluster = data.selectedEventId ? getClusterByEvent(data.selectedEventId) : null;
+type ConvexUserDoc = NonNullable<ReturnType<typeof useConvexUser>>;
+
+// Shape the Convex document into our app's User type
+function shapeUser(doc: ConvexUserDoc): User {
   return {
-    id: `user-${Date.now()}`,
-    firstName: data.firstName || '',
-    email: data.email || '',
-    state: data.state || '',
-    yearsInDeca: data.yearsInDeca || 1,
-    howHeardAboutUs: data.howHeardAboutUs || 'other',
-    selectedEventId: data.selectedEventId || 'event-pmk',
-    clusterId: cluster?.id || 'cluster-marketing',
-    nextCompetitionDate: data.nextCompetitionDate || null,
-    savedArticleIds: [],
-    readArticleIds: [],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    subscriptionTier: 'free',
-    emailNotifications: true,
-    pushNotifications: false,
+    id: doc.id as string,
+    firstName: doc.firstName,
+    email: doc.email,
+    state: doc.state,
+    yearsInDeca: doc.yearsInDeca,
+    howHeardAboutUs: doc.howHeardAboutUs,
+    selectedEventId: doc.selectedEventId,
+    clusterId: doc.clusterId,
+    nextCompetitionDate: doc.nextCompetitionDate ?? null,
+    savedArticleIds: doc.savedArticleIds,
+    readArticleIds: doc.readArticleIds,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    subscriptionTier: doc.subscriptionTier,
+    emailNotifications: doc.emailNotifications,
+    pushNotifications: doc.pushNotifications,
   };
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
+
+  const convexUser = useConvexUser(sessionId, sessionLoaded);
+
+  const loginMutation = useMutation(api.users.login);
+  const signupMutation = useMutation(api.users.signup);
+  const updateUserMutation = useMutation(api.users.updateUser);
+  const saveArticleMutation = useMutation(api.users.saveArticle);
+  const unsaveArticleMutation = useMutation(api.users.unsaveArticle);
+  const markArticleReadMutation = useMutation(api.users.markArticleRead);
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored));
-      } catch {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    }
-    setIsLoading(false);
+    const stored = localStorage.getItem(SESSION_KEY);
+    setSessionId(stored);
+    setSessionLoaded(true);
   }, []);
 
-  function persist(u: User) {
-    setUser(u);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(u));
+  const isLoading = !sessionLoaded || (!!sessionId && convexUser === undefined);
+  const user = convexUser ? shapeUser(convexUser) : null;
+
+  function setSession(id: string) {
+    localStorage.setItem(SESSION_KEY, id);
+    setSessionId(id);
+  }
+
+  function clearSession() {
+    localStorage.removeItem(SESSION_KEY);
+    setSessionId(null);
   }
 
   async function login(email: string, password: string) {
-    const stored = localStorage.getItem(USERS_KEY);
-    const users: Array<{ user: User; password: string }> = stored ? JSON.parse(stored) : [];
-    const found = users.find(u => u.user.email === email && u.password === password);
-    if (found) {
-      persist(found.user);
+    const res = await loginMutation({ email, password });
+    if (res.success) {
+      setSession(res.userId as string);
       return { success: true };
     }
-    return { success: false, error: 'Invalid email or password.' };
+    return { success: false, error: res.error };
   }
 
   async function signup(data: Partial<User> & { password: string }) {
-    const stored = localStorage.getItem(USERS_KEY);
-    const users: Array<{ user: User; password: string }> = stored ? JSON.parse(stored) : [];
-    if (users.find(u => u.user.email === data.email)) {
-      return { success: false, error: 'An account with this email already exists.' };
+    const cluster = data.selectedEventId ? getClusterByEvent(data.selectedEventId) : null;
+    const res = await signupMutation({
+      firstName: data.firstName || '',
+      email: data.email || '',
+      password: data.password,
+      selectedEventId: data.selectedEventId || 'event-pmk',
+      clusterId: cluster?.id || 'cluster-marketing',
+      state: data.state || '',
+      yearsInDeca: data.yearsInDeca || 1,
+      howHeardAboutUs: data.howHeardAboutUs || 'other',
+      nextCompetitionDate: data.nextCompetitionDate ?? undefined,
+    });
+    if (res.success) {
+      setSession(res.userId as string);
+      return { success: true };
     }
-    const newUser = createDefaultUser(data);
-    users.push({ user: newUser, password: data.password });
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    persist(newUser);
-    return { success: true };
+    return { success: false, error: res.error };
   }
 
   function logout() {
-    setUser(null);
-    localStorage.removeItem(STORAGE_KEY);
+    clearSession();
   }
 
   function updateUser(updates: Partial<User>) {
     if (!user) return;
-    // If event changed, re-derive cluster
     let clusterId = user.clusterId;
     if (updates.selectedEventId && updates.selectedEventId !== user.selectedEventId) {
       const cluster = getClusterByEvent(updates.selectedEventId);
       if (cluster) clusterId = cluster.id;
     }
-    const updated = { ...user, ...updates, clusterId, updatedAt: new Date().toISOString() };
-    persist(updated);
-    // Also update in users store
-    const stored = localStorage.getItem(USERS_KEY);
-    if (stored) {
-      const users: Array<{ user: User; password: string }> = JSON.parse(stored);
-      const idx = users.findIndex(u => u.user.id === updated.id);
-      if (idx >= 0) users[idx].user = updated;
-      localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    }
+    updateUserMutation({
+      id: user.id as Id<'users'>,
+      firstName: updates.firstName,
+      email: updates.email,
+      state: updates.state,
+      yearsInDeca: updates.yearsInDeca,
+      selectedEventId: updates.selectedEventId,
+      clusterId,
+      nextCompetitionDate: updates.nextCompetitionDate ?? undefined,
+      emailNotifications: updates.emailNotifications,
+      pushNotifications: updates.pushNotifications,
+    });
   }
 
   function saveArticle(articleId: string) {
     if (!user) return;
-    if (user.savedArticleIds.includes(articleId)) return;
-    updateUser({ savedArticleIds: [...user.savedArticleIds, articleId] });
+    saveArticleMutation({ id: user.id as Id<'users'>, articleId });
   }
 
   function unsaveArticle(articleId: string) {
     if (!user) return;
-    updateUser({ savedArticleIds: user.savedArticleIds.filter(id => id !== articleId) });
+    unsaveArticleMutation({ id: user.id as Id<'users'>, articleId });
   }
 
   function markArticleRead(articleId: string) {
     if (!user) return;
-    if (user.readArticleIds.includes(articleId)) return;
-    updateUser({ readArticleIds: [...user.readArticleIds, articleId] });
+    markArticleReadMutation({ id: user.id as Id<'users'>, articleId });
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUser, saveArticle, unsaveArticle, markArticleRead }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading,
+        login,
+        signup,
+        logout,
+        updateUser,
+        saveArticle,
+        unsaveArticle,
+        markArticleRead,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
