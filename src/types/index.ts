@@ -11,17 +11,13 @@ export interface InstructionalArea {
   id: string;
   name: string;
   clusterId: string;
-  description: string;
+  description?: string;
   kpiIds: string[];
 }
 
 export interface KPI {
   id: string;
   statement: string;
-  instructionalAreaId: string;
-  clusterId: string;
-  plainExplanation: string;
-  historicalFrequency: number;
   articleIds: string[];
 }
 
@@ -46,16 +42,12 @@ export interface Article {
   sourceUrl: string;
   datePublished: string | null;
   dateAddedToDecalyze: string;
-  introSummary: string;
-  sections: ArticleSection[];
-  kpiIds: string[];
+  summary: string;
+  eventIds: string[];
   instructionalAreaIds: string[];
-  clusterIds: string[];
-  highlights: ArticleHighlight[];
-  practicePrompt: string;
+  kpiIds: string[];
   isActive: boolean;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface User {
@@ -75,6 +67,8 @@ export interface User {
   subscriptionTier: 'free' | 'premium';
   emailNotifications: boolean;
   pushNotifications: boolean;
+  profileSetupComplete: boolean;
+  username?: string;
 }
 
 export interface UserArticleProgress {

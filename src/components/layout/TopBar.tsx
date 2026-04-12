@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { Bell, Search, ChevronDown } from 'lucide-react';
-import { kpis, articles } from '@/lib/data';
 
 export function TopBar() {
   const { user } = useAuth();
@@ -14,19 +13,8 @@ export function TopBar() {
   const [showResults, setShowResults] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const results = query.length > 1
-    ? [
-        ...kpis.filter(k =>
-          k.clusterId === user?.clusterId &&
-          k.statement.toLowerCase().includes(query.toLowerCase())
-        ).slice(0, 3).map(k => ({ type: 'kpi' as const, id: k.id, label: k.statement, href: `/kpi/${k.id}` })),
-        ...articles.filter(a =>
-          a.isActive &&
-          a.clusterIds.includes(user?.clusterId || '') &&
-          a.headline.toLowerCase().includes(query.toLowerCase())
-        ).slice(0, 3).map(a => ({ type: 'article' as const, id: a.id, label: a.headline, href: `/article/${a.id}` })),
-      ]
-    : [];
+  // Search is a future feature — results come from Convex
+  const results: Array<{ type: 'kpi' | 'article'; id: string; label: string; href: string }> = [];
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-[#F1EDE6] px-6 py-3 flex items-center gap-4">

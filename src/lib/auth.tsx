@@ -53,6 +53,7 @@ function shapeUser(doc: ConvexUserDoc): User {
     subscriptionTier: doc.subscriptionTier,
     emailNotifications: doc.emailNotifications,
     pushNotifications: doc.pushNotifications,
+    profileSetupComplete: doc.profileSetupComplete ?? true,
   };
 }
 

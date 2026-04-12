@@ -37,11 +37,12 @@ export default function SignupPage() {
   const [step, setStep] = useState<Step>(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [pickingCluster, setPickingCluster] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>({
     firstName: '',
     email: '',
     password: '',
-    selectedEventId: decaEvents[0].id,
+    selectedEventId: '',
     state: 'NY',
     yearsInDeca: '1',
     howHeardAboutUs: '',
@@ -57,7 +58,7 @@ export default function SignupPage() {
       firstName: form.firstName,
       email: form.email,
       password: form.password,
-      selectedEventId: form.selectedEventId,
+      selectedEventId: form.selectedEventId || decaEvents[0].id,
       state: form.state,
       yearsInDeca: parseInt(form.yearsInDeca),
       howHeardAboutUs: form.howHeardAboutUs || 'other',
@@ -77,12 +78,11 @@ export default function SignupPage() {
     ...US_STATES.map(s => ({ value: s, label: s })),
   ];
 
-  const eventOptions = clusters.flatMap(cluster => [
-    { value: `__header_${cluster.id}`, label: `── ${cluster.emoji} ${cluster.name} ──` },
-    ...decaEvents
-      .filter(e => e.clusterId === cluster.id)
-      .map(e => ({ value: e.id, label: `${e.abbreviation} — ${e.name}` })),
-  ]);
+  const eventsForCluster = pickingCluster
+    ? decaEvents.filter(e => e.clusterId === pickingCluster)
+    : [];
+
+  const selectedEvent = decaEvents.find(e => e.id === form.selectedEventId);
 
   return (
     <div className="min-h-screen bg-[#F8F5F0] flex items-center justify-center p-6">
@@ -155,18 +155,60 @@ export default function SignupPage() {
           <div className="bg-white rounded-2xl p-8 shadow-[0_2px_12px_rgba(0,114,206,0.08)] fade-in">
             <h1 className="text-2xl font-bold text-[#1A1A2E] mb-2">Tell us about you</h1>
             <p className="text-[#5A6275] mb-6 text-sm">
-              {"Hey, "}<span className="font-semibold text-[#1A1A2E]">{form.firstName}</span>! {"Let's personalize your experience."}
+              {"Hey, "}<span className="font-semibold text-[#1A1A2E]">{form.firstName}</span>{"! Let's personalize your experience."}
             </p>
             <div className="space-y-4">
-              <Select
-                label="Which DECA event are you competing in?"
-                value={form.selectedEventId}
-                onChange={e => update('selectedEventId', e.target.value)}
-                options={[
-                  { value: '', label: 'Select your event...' },
-                  ...eventOptions,
-                ]}
-              />
+
+              {/* DECA Event Picker — two-step */}
+              <div>
+                <p className="text-sm font-semibold text-[#5A6275] mb-2">Which DECA event are you competing in?</p>
+
+                {selectedEvent && (
+                  <div className="mb-3 px-3 py-2 bg-[#C2E0FF] rounded-xl text-sm">
+                    <span className="font-bold text-[#0072ce]">{selectedEvent.abbreviation}</span>
+                    <span className="text-[#1A1A2E] ml-2">{selectedEvent.name}</span>
+                  </div>
+                )}
+
+                {/* Step 1: Pick cluster */}
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  {clusters.map(c => (
+                    <button
+                      key={c.id}
+                      onClick={() => setPickingCluster(c.id)}
+                      className={`p-3 rounded-xl text-left border-2 transition-all ${
+                        pickingCluster === c.id
+                          ? 'border-[#0072ce] bg-[#C2E0FF]'
+                          : 'border-[#C8BFB5] bg-white hover:border-[#0072ce]'
+                      }`}
+                    >
+                      <div className="text-xl mb-1">{c.emoji}</div>
+                      <div className="text-xs font-semibold text-[#1A1A2E] leading-tight">{c.name}</div>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Step 2: Events for cluster */}
+                {pickingCluster && eventsForCluster.length > 0 && (
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                    {eventsForCluster.map(e => (
+                      <button
+                        key={e.id}
+                        onClick={() => update('selectedEventId', e.id)}
+                        className={`w-full p-3 rounded-xl text-left border-2 transition-all ${
+                          form.selectedEventId === e.id
+                            ? 'border-[#0072ce] bg-[#C2E0FF]'
+                            : 'border-transparent bg-[#F8F5F0] hover:border-[#0072ce]'
+                        }`}
+                      >
+                        <span className="font-bold text-[#0072ce] text-sm">{e.abbreviation}</span>
+                        <span className="text-sm text-[#1A1A2E] ml-2">{e.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <Select
                 label="What state are you in?"
                 value={form.state}

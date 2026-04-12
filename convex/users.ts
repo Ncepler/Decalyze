@@ -46,6 +46,7 @@ export const signup = mutation({
       subscriptionTier: "free",
       emailNotifications: true,
       pushNotifications: false,
+      profileSetupComplete: true,
       updatedAt: new Date().toISOString(),
     });
     return { success: true as const, userId };
@@ -82,6 +83,7 @@ export const getById = query({
       ...rest,
       id: user._id as string,
       createdAt: new Date(_creationTime).toISOString(),
+      profileSetupComplete: user.profileSetupComplete ?? true,
     };
   },
 });
@@ -98,6 +100,7 @@ export const updateUser = mutation({
     nextCompetitionDate: v.optional(v.string()),
     emailNotifications: v.optional(v.boolean()),
     pushNotifications: v.optional(v.boolean()),
+    profileSetupComplete: v.optional(v.boolean()),
   },
   handler: async (ctx, { id, ...updates }) => {
     const user = await ctx.db.get(id);
