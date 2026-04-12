@@ -51,7 +51,7 @@ interface ConvexArea {
   _id: string;
   externalId: string;
   name: string;
-  eventId: string;
+  eventId?: string;
   clusterId: string;
   kpiIds: string[];
 }
