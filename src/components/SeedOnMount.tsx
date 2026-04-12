@@ -17,6 +17,7 @@ function chunk<T>(arr: T[], size: number): T[][] {
 
 export function SeedOnMount() {
   const isSeeded = useQuery(api.seed.isSeeded);
+  const clearReferenceData = useMutation(api.seed.clearReferenceData);
   const seedEvents = useMutation(api.seed.seedDecaEvents);
   const seedAreas = useMutation(api.seed.seedInstructionalAreas);
   const seedKpis = useMutation(api.seed.seedKpis);
@@ -28,6 +29,9 @@ export function SeedOnMount() {
     seeding.current = true;
 
     async function runSeed() {
+      // Clear any stale data from old schema before seeding fresh
+      await clearReferenceData({});
+
       // Seed events
       await seedEvents({
         items: ALL_EVENTS.map(e => ({
@@ -67,7 +71,7 @@ export function SeedOnMount() {
     }
 
     runSeed().catch(console.error);
-  }, [isSeeded, seedEvents, seedAreas, seedKpis, seedArticles]);
+  }, [isSeeded, clearReferenceData, seedEvents, seedAreas, seedKpis, seedArticles]);
 
   return null;
 }

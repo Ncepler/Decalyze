@@ -14,10 +14,12 @@ export const getEventsByCluster = query({
 export const getAreasByEvent = query({
   args: { eventId: v.string() },
   handler: async (ctx, { eventId }) => {
-    return await ctx.db
+    const areas = await ctx.db
       .query("instructionalAreas")
       .withIndex("by_event_id", q => q.eq("eventId", eventId))
       .take(50);
+    // Filter out any legacy docs that have eventId=undefined
+    return areas.filter(a => a.eventId === eventId);
   },
 });
 

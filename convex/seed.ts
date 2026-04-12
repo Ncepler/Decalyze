@@ -1,12 +1,35 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
-// Check whether reference data has already been seeded
+// Check whether NEW-format reference data has been seeded.
+// Old data used IDs like "event-pmk"; new format uses "event-accounting-applications-series".
 export const isSeeded = query({
   args: {},
   handler: async (ctx) => {
-    const first = await ctx.db.query("decaEvents").first();
-    return first !== null;
+    const newEvent = await ctx.db
+      .query("decaEvents")
+      .withIndex("by_external_id", q =>
+        q.eq("externalId", "event-accounting-applications-series")
+      )
+      .first();
+    return newEvent !== null;
+  },
+});
+
+// Wipe all reference data so SeedOnMount re-seeds from scratch.
+export const clearReferenceData = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const tables = ["decaEvents", "instructionalAreas", "kpis", "articles"] as const;
+    for (const table of tables) {
+      let batch = await ctx.db.query(table).take(100);
+      while (batch.length > 0) {
+        for (const doc of batch) {
+          await ctx.db.delete(doc._id);
+        }
+        batch = await ctx.db.query(table).take(100);
+      }
+    }
   },
 });
 

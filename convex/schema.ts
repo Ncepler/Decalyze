@@ -18,7 +18,7 @@ export default defineSchema({
     subscriptionTier: v.union(v.literal("free"), v.literal("premium")),
     emailNotifications: v.boolean(),
     pushNotifications: v.boolean(),
-    profileSetupComplete: v.boolean(),
+    profileSetupComplete: v.optional(v.boolean()),
     updatedAt: v.string(),
   }).index("by_email", ["email"]),
 
@@ -26,7 +26,7 @@ export default defineSchema({
   instructionalAreas: defineTable({
     externalId: v.string(),
     name: v.string(),
-    eventId: v.string(),
+    eventId: v.optional(v.string()),
     clusterId: v.string(),
     kpiIds: v.array(v.string()),
   })
